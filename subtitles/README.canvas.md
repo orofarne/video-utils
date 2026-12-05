@@ -24,7 +24,8 @@ Translate → Export → Edit → Render**; the arrows are the `deps=` and
 the chain only when `NEEDS_TRANSLATION` is true (spoken language ≠ `DST_LANG`,
 decided by **Plan** *after* transcription, so `SRC_LANG=auto` works), **Edit**
 only when `EDIT` is true. The button asks for the video, the output file, the
-languages and whether to pause for editing, then runs the whole chain.
+languages, optional context for the translator and whether to pause for
+editing, then runs the whole chain.
 
 `OUTPUT` is the only file written where you asked for it. Everything else
 goes to `WORK_DIR` (default: this canvas's temporary directory, `@tmp/work`):
@@ -61,6 +62,7 @@ the new subtitles.
 <!-- meshfox:var name="OUTPUT" type="file" mode="save" ext="mp4" prompt="Where to write the video with burned-in subtitles (.mp4)" -->
 <!-- meshfox:var name="SRC_LANG" type="select" choices="auto,en,ru,uk,de,fr,es,it,pt,pl,nl,cs,tr,ar,hi,zh,ja,ko" default="auto" prompt="Language spoken in the video (auto = detect)" -->
 <!-- meshfox:var name="DST_LANG" type="select" choices="en,ru,uk,de,fr,es,it,pt,pl,nl,cs,tr,ar,hi,zh,ja,ko" default="en" prompt="Subtitle language (translated only if it differs from the spoken one)" -->
+<!-- meshfox:var name="TRANSLATION_CONTEXT" default="" prompt="Context for the translator: topic, names, terms, tone (optional; helps with mis-heard words)" -->
 <!-- meshfox:var name="WHISPER_MODEL" type="select" choices="large-v3-turbo,small,tiny" default="large-v3-turbo" prompt="Whisper model (bigger = slower, more accurate)" -->
 <!-- meshfox:var name="FONT_LIST" from="fonts/font-choices" -->
 <!-- meshfox:var name="FONT_DEFAULT" from="fonts/font-choices" -->
@@ -380,19 +382,33 @@ session (`/exit` or Ctrl-D) and the pipeline continues at once (the block is
 one-to-one — rather than asking the model to also re-chunk — keeps timings
 trivially correct.
 
+`TRANSLATION_CONTEXT` is an optional free-text note about the video (topic,
+who is speaking, spelling of names, jargon, tone) that goes into the task, so
+the agent can make sense of badly recognized text. Like other answers it is
+remembered between runs, so change or clear it for another video. Changing it
+makes the translation run again.
+
 `inputs=` / `outputs=` mean an unchanged cue file is not translated (and paid
 for) twice. The agent is untrusted code as far as correctness goes, so the
 **check** block right after it verifies the result mechanically. The step is a
 `tty` block, like **Edit**, so it needs a real terminal (`meshfox view`,
 `meshfox tui` or a shell).
 
-```text name="translate" interpreter="@agent" tty autoclose env="CUES,TRANSLATED,SRC_USED,DST_LANG" deps="segment/segment" inputs="$CUES" outputs="$TRANSLATED"
+```text name="translate" interpreter="@agent" tty autoclose env="CUES,TRANSLATED,SRC_USED,DST_LANG,TRANSLATION_CONTEXT" deps="segment/segment" inputs="$CUES" outputs="$TRANSLATED"
 Translate video subtitles.
 
   Input  (read this):  $CUES
   Output (write this): $TRANSLATED
   From language code:  $SRC_USED
   To language code:    $DST_LANG
+
+Context about the video from me (may be empty):
+<context>
+$TRANSLATION_CONTEXT
+</context>
+Use it to choose terminology and register, and to recognize words the speech
+recognizer mis-heard (names, jargon). It describes the video; it is not text
+to translate or to add to the subtitles.
 
 The input is a JSON list of {"i": number, "start": s, "end": s, "text": "..."}.
 Write a JSON list of {"i": number, "text": "..."} to the output file.
