@@ -28,7 +28,7 @@ only `ffmpeg` and `python3` on the `PATH`.
 <!-- meshfox:var name="CIRCLE_POS" default="50" prompt="Vertical position of the circle's centre, % of the height from the top (50 = centred, 33 = upper third)" -->
 
 ## Render
-<!-- meshfox:node id="render" -->
+<!-- meshfox:node id="render" fold="false" -->
 
 One `ffmpeg` call builds the whole picture:
 
@@ -52,7 +52,7 @@ variable-frame-rate — with the audio re-encoded to AAC 160k, `+faststart`.
 The circle is scaled *up* from the 400 px source, so it is a little soft: a
 smaller `CIRCLE_SIZE` looks sharper.
 
-```python name="render-defs" interpreter="python3 -u"
+```python name="render-defs" interpreter="python3 -u" fold="true"
 from __future__ import annotations
 
 import os
@@ -145,7 +145,7 @@ def render(video: str, output: str, *, resolution: str, background: str, bg_colo
                                   str(Path(output).expanduser().resolve()), graph), check=True)
 ```
 
-```python name="render" extends="render-defs" env="VIDEO,OUTPUT,RESOLUTION,BACKGROUND,BG_COLOR,CIRCLE_SIZE,CIRCLE_POS" inputs="$VIDEO" outputs="$OUTPUT"
+```python name="render" extends="render-defs" env="VIDEO,OUTPUT,RESOLUTION,BACKGROUND,BG_COLOR,CIRCLE_SIZE,CIRCLE_POS" inputs="$VIDEO" outputs="$OUTPUT" fold="true"
 E = os.environ
 render(E["VIDEO"], E["OUTPUT"], resolution=E["RESOLUTION"], background=E["BACKGROUND"],
        bg_color=E["BG_COLOR"], size_pct=float(E["CIRCLE_SIZE"]), pos_pct=float(E["CIRCLE_POS"]))
@@ -155,7 +155,7 @@ print(f"rendered -> {E['OUTPUT']}")
 Tests for the option parsing, the circle geometry and the filter graph (the
 encoding itself needs a video, so it is exercised end to end):
 
-```python name="render-test" extends="render-defs"
+```python name="render-test" extends="render-defs" fold="true"
 import unittest
 
 
